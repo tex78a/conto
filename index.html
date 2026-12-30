@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il mio conto</title>
+<meta name="description" content="Entrate e uscite del conto corrente">
+<meta name="theme-color" content="#17365a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  color-scheme:light;
+  --blu:#17365a; --blu-chiaro:#e3ebf4; --inchiostro:#121c27; --grigio:#46525f;
+  --riga:#b9c4d0; --fondo:#f1f4f8; --bianco:#fff;
+  --verde:#0a6637; --rosso:#ab1f19; --giallo:#fff1c2;
+  --snack:0px; --p:min(.8rem,16px);
+}
+/* 1rem = 20px con le impostazioni normali; cresce se l'utente ingrandisce i caratteri */
+html{font-size:125%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--inchiostro);
+  font-family:system-ui,Roboto,"Segoe UI",sans-serif;font-size:1rem;line-height:1.35;
+  font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+#app{max-width:560px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+  padding-bottom:var(--snack)}
+h1,h2,p{margin:0}
+h1{font-size:1.4rem;line-height:1.2;outline:none}
+h2{font-size:1.1rem}
+button,input{font:inherit;color:inherit}
+button{min-height:64px;border:2px solid var(--blu);border-radius:12px;background:var(--bianco);
+  color:var(--blu);font-weight:700;padding:.5rem .8rem;cursor:pointer;touch-action:manipulation;
+  display:flex;align-items:center;justify-content:center;gap:.6rem;text-align:center;overflow-wrap:anywhere}
+button:active{transform:translateY(2px)}
+button:focus-visible,input:focus-visible{outline:4px solid #e58a00;outline-offset:2px}
+button:disabled{border-color:var(--riga);color:var(--grigio);background:transparent;cursor:default;transform:none}
+button.pieno{background:var(--blu);color:#fff}
+button.verde{background:var(--verde);border-color:var(--verde);color:#fff}
+button.rosso{background:var(--rosso);border-color:var(--rosso);color:#fff}
+button.bordo-rosso{border-color:var(--rosso);color:var(--rosso)}
+button.largo{width:100%}
+svg{width:1.7rem;height:1.7rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.piu{color:var(--verde)} .meno{color:var(--rosso)}
+.num{white-space:nowrap;font-weight:700}
+
+.testata{padding:.6rem var(--p) .2rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem}
+.testata h1:empty{display:none}
+.corpo{padding:.6rem var(--p) 1.2rem;display:flex;flex-direction:column;gap:.8rem;flex:1}
+.sotto{position:sticky;bottom:var(--snack);background:var(--fondo);padding:.6rem var(--p) .8rem;border-top:1px solid var(--riga)}
+
+/* Principale */
+.saldo{background:var(--blu);color:#fff;padding:1.1rem var(--p) 1rem}
+.saldo .cifra{font-size:3.4rem;font-weight:800;line-height:1.15;white-space:nowrap;letter-spacing:-.02em}
+.mese{background:var(--bianco);border-bottom:2px solid var(--riga);padding:.7rem .8rem}
+.coppia{display:flex;flex-wrap:wrap;gap:.3rem 1rem}
+.coppia>div{flex:1 1 7rem}
+.coppia .num{display:block;font-size:1.1rem}
+.casa{flex:1;display:flex;flex-direction:column;gap:.8rem;padding:.8rem var(--p)}
+.casa .grande{flex:1 0 auto;min-height:96px;max-height:170px;font-size:min(1.7rem,11vw);letter-spacing:.02em}
+.casa .grande b{font-size:1.5em;line-height:1}
+.casa .registro{font-size:1.25rem;min-height:72px}
+.ingr{align-self:center;border-color:transparent;background:none;min-width:64px;color:var(--grigio)}
+.avviso{background:var(--giallo);border:2px solid #8a6500;border-radius:12px;padding:.7rem .8rem;color:#3d2d00}
+button.avviso{font-weight:600;justify-content:flex-start;text-align:left}
+
+/* Categorie */
+.griglia{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.6rem),1fr));gap:.6rem}
+.griglia button{flex-direction:column;min-height:92px;gap:.3rem;line-height:1.15;overflow-wrap:normal;padding:.5rem .3rem}
+.griglia button svg{width:2rem;height:2rem}
+.griglia.e button{border-color:var(--verde);color:var(--verde)}
+.griglia.u button{border-color:var(--rosso);color:var(--rosso)}
+.griglia button span{color:var(--inchiostro)}
+
+/* Importo */
+.cosa{display:flex;align-items:center;gap:.6rem;font-weight:700}
+.display{background:var(--bianco);border:2px solid var(--blu);border-radius:12px;padding:.2rem min(.7rem,12px);text-align:right;
+  font-size:2.6rem;font-weight:800;white-space:nowrap;line-height:1.35;overflow:hidden}
+.tasti{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.tasti button{font-size:1.7rem;padding:.2rem}
+.tasti button.testo{font-size:min(1rem,6.2vw);padding:0;overflow-wrap:normal}
+.errore{color:var(--rosso);font-weight:700}
+.errore:empty{display:none}
+
+/* Riepilogo */
+.scheda{background:var(--bianco);border:2px solid var(--riga);border-radius:12px;padding:.7rem var(--p);display:flex;flex-direction:column;gap:.6rem}
+.scheda .cifra{font-size:2.1rem;font-weight:800;white-space:nowrap}
+.giorni{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.4rem),1fr));gap:.5rem}
+.giorni button{line-height:1.2;padding:.4rem .2rem;overflow-wrap:normal}
+.giorni button:nth-child(3){grid-column:1/-1}
+button[aria-pressed=true]{background:var(--blu);color:#fff}
+label{font-weight:700;display:block}
+input[type=text],input[type=date]{width:100%;min-height:64px;border:2px solid var(--grigio);border-radius:12px;padding:.5rem .7rem;background:#fff;margin-top:.3rem}
+.spunta{display:flex;align-items:center;gap:.7rem;min-height:64px}
+.spunta input{width:34px;height:34px;flex:none;accent-color:var(--blu)}
+
+/* Calendario */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal span{font-weight:700;color:var(--grigio)}
+.cal button{padding:0;border-width:1px;border-radius:8px;font-size:min(1.1rem,28px);min-width:0;overflow-wrap:normal}
+.cal button:disabled{border-color:transparent}
+.frecce{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.4rem),1fr));gap:.6rem}
+.frecce button{padding:.4rem;overflow-wrap:normal}
+.titolo-mese{text-align:center;font-size:1.4rem;font-weight:800}
+
+/* Registro */
+.conti{background:var(--bianco);border:2px solid var(--riga);border-radius:12px;padding:.3rem .8rem}
+.conti div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .8rem;padding:.35rem 0}
+.conti div+div{border-top:1px solid var(--riga)}
+.giorno h2{padding:.5rem 0 .3rem}
+.giorno h2::first-letter{text-transform:uppercase}
+.elenco{background:var(--bianco);border:2px solid var(--riga);border-radius:12px;overflow:hidden}
+.mov{width:100%;border:0;border-radius:0;background:none;color:var(--inchiostro);justify-content:flex-start;text-align:left;font-weight:400;min-height:72px;padding:.5rem min(.7rem,12px);gap:min(.6rem,12px)}
+.mov svg{width:min(1.7rem,34px)}
+.mov+.mov{border-top:1px solid var(--riga)}
+.mov .t{flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .6rem;min-width:0;overflow-wrap:anywhere}
+.mov .t b{overflow-wrap:normal}
+.mov .nota{flex-basis:100%;color:var(--grigio)}
+div.mov{display:flex;align-items:center;width:100%}
+
+/* Fatto */
+.fatto{align-items:center;text-align:center;justify-content:center}
+.fatto>svg{width:5rem;height:5rem;color:#fff;background:var(--verde);border-radius:50%;padding:1rem;stroke-width:3}
+.fatto .cifra{font-size:2.6rem;font-weight:800;white-space:nowrap}
+.fatto .nuovo{background:var(--blu);color:#fff;border-radius:12px;padding:.8rem;width:100%}
+
+#snack{position:fixed;left:0;right:0;bottom:0;background:var(--inchiostro);color:#fff;padding:.7rem .8rem;z-index:9}
+#snack[hidden]{display:none}
+#snack div{max-width:530px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem}
+#snack button{border-color:#fff;background:#fff;color:var(--inchiostro)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="snack" role="status" aria-live="polite" hidden></div>
+<input id="file" type="file" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,text/plain" hidden>
+
+<script>
+'use strict';
+const VERSIONE = '1.0';
+const CHIAVE = 'conto-papa.v1';
+const GIORNO_MS = 86400000;
+
+/* ---------- Categorie ---------- */
+const CAT = {
+  pensione:    {t:'e', n:'Pensione',         i:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/>'},
+  entrata:     {t:'e', n:'Entrata generica', i:'<path d="M12 3v11M7 9l5 5 5-5M4 15v5h16v-5"/>'},
+  supermercato:{t:'u', n:'Supermercato',     i:'<path d="M2 3h3l3 12h11l2.5-8H6.2"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/>'},
+  luce:        {t:'u', n:'Bolletta luce',    i:'<path d="M9 18h6M10 21h4M9 15.500c0-.8-.3-1.5-.9-2.100a6 6 0 1 1 7.8 0c-.6.6-.9 1.3-.9 2.100z"/>'},
+  acqua:       {t:'u', n:'Bolletta acqua',   i:'<path d="M12 3s6.5 7 6.5 11.500a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/>'},
+  gas:         {t:'u', n:'Bolletta gas',     i:'<path d="M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-2.5 1.2-4 2.5-5.2.2 1.5.8 2.5 1.8 3.200C10.8 9 10 5 12 2z"/>'},
+  tari:        {t:'u', n:'Bolletta TARI',    i:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>'},
+  farmacia:    {t:'u', n:'Farmacia',         i:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>'},
+  benzina:     {t:'u', n:'Benzina',          i:'<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M2 21h14M7 7h4v4H7zM14 12h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3"/>'},
+  cellulare:   {t:'u', n:'Cellulare',        i:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'},
+  varia:       {t:'u', n:'Spesa varia',      i:'<path d="M6 8h12l1 13H5zM9 8V6a3 3 0 0 1 6 0v2"/>'}
+};
+const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const icona = c => svg(CAT[c].i);
+const I = {
+  sx: svg('<path d="M15 4l-8 8 8 8"/>'), dx: svg('<path d="M9 4l8 8-8 8"/>'), ok: svg('<path d="M4 12.500l5.5 5.500L20 6.5"/>'),
+  ingr: svg('<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.900l2.1 2.100M17 17l2.1 2.100M4.9 19.100L7 17M17 7l2.1-2.1"/>')
+};
+
+/* ---------- Date (sempre ora locale) ---------- */
+const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const GIORNI = ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+const p2 = n => String(n).padStart(2, '0');
+const isoDi = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const dataDi = iso => { const [a, m, g] = iso.split('-').map(Number); return new Date(a, m - 1, g); };
+const oggi = () => isoDi(new Date());
+const ieri = () => { const d = new Date(); return isoDi(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1)); };
+const isoValida = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && isoDi(dataDi(s)) === s;
+const giornoTesto = iso => { const d = dataDi(iso); return `${GIORNI[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()]}`; };
+const dataTesto = iso => giornoTesto(iso) + (iso.slice(0, 4) === oggi().slice(0, 4) ? '' : ' ' + iso.slice(0, 4));
+const meseTesto = m => `${MESI[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
+const spostaMese = (m, n) => isoDi(new Date(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)).slice(0, 7);
+const dataIt = iso => iso ? iso.split('-').reverse().join('/') : '';
+
+/* ---------- Importi (sempre centesimi interi) ---------- */
+const punti = s => s.replace(/\B(?=(\d{3})+$)/g, '.');
+function euro(c, segno) {           // segno=true mette anche il +
+  const a = Math.abs(c), s = c < 0 ? '−' : (segno && c > 0 ? '+' : '');
+  return `${s}${punti(String(Math.floor(a / 100)))},${p2(a % 100)}\u00a0€`;
+}
+function leggiImporto(testo) {      // "1.234,56" -> 123456 ; null se non valido
+  let s = String(testo).replace(/[\s\u00a0€]/g, '').replace('−', '-');
+  const neg = s[0] === '-'; if (/^[+-]/.test(s)) s = s.slice(1);
+  let m = /^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{0,2}))?$/.exec(s) || /^(\d+)\.(\d{1,2})$/.exec(s);
+  if (!m) return null;
+  const intero = m[1].replace(/\./g, ''); if (intero.length > 9) return null;
+  const c = Number(intero) * 100 + Number(((m[2] || '') + '00').slice(0, 2));
+  return neg && c ? -c : c;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+/* ---------- Archivio ---------- */
+const vuoto = () => ({v: 1, inizio: {cent: 0, data: ''}, mov: [], copia: null, creato: Date.now()});
+let memoriaKo = false, protetta = null;
+function carica() {
+  let t = null;
+  try { t = localStorage.getItem(CHIAVE); } catch (e) { memoriaKo = true; }
+  if (!t) return vuoto();
+  try {
+    const d = JSON.parse(t);
+    if (!Array.isArray(d.mov) || !d.inizio) throw 0;
+    return d;
+  } catch (e) {                      // dati rovinati: se ne tiene una copia, non si buttano
+    try { localStorage.setItem(CHIAVE + '.rovinati.' + Date.now(), t); } catch (_) {}
+    return vuoto();
+  }
+}
+let D = carica();
+function scrivi(nuovo) {             // true solo se il salvataggio è davvero riuscito
+  try {
+    const t = JSON.stringify(nuovo);
+    localStorage.setItem(CHIAVE, t);
+    if (localStorage.getItem(CHIAVE) !== t) throw 0;
+    D = nuovo; return true;
+  } catch (e) { memoriaKo = true; return false; }
+}
+const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const valore = m => CAT[m.cat].t === 'e' ? m.cent : -m.cent;
+const saldo = (d = D) => d.mov.reduce((s, m) => !d.inizio.data || m.data >= d.inizio.data ? s + valore(m) : s, d.inizio.cent);
+function delMese(mese) {
+  const mov = D.mov.map((m, i) => ({m, i})).filter(x => x.m.data.startsWith(mese))
+    .sort((a, b) => a.m.data < b.m.data ? 1 : a.m.data > b.m.data ? -1 : b.i - a.i).map(x => x.m);
+  let e = 0, u = 0;
+  mov.forEach(m => CAT[m.cat].t === 'e' ? e += m.cent : u += m.cent);
+  return {mov, e, u};
+}
+
+/* ---------- Copia CSV ---------- */
+const TESTATA = 'Data;Tipo;Categoria;Importo;Nota';
+const SI = 'Saldo iniziale', FINE = 'Totale movimenti';   // la riga finale serve a riconoscere i file troncati
+function creaCsv(d = D) {
+  const num = c => `${c < 0 ? '-' : ''}${Math.floor(Math.abs(c) / 100)},${p2(Math.abs(c) % 100)}`;
+  // L'apostrofo impedisce a Excel di leggere una nota come "=..." come formula; viene tolto al ripristino
+  const nota = s => { if (/^[=+\-@']/.test(s)) s = "'" + s; return /[;"\r\n]/.test(s) || s !== s.trim() ? `"${s.replace(/"/g, '""')}"` : s; };
+  const righe = d.mov.map((m, i) => ({m, i})).sort((a, b) => a.m.data < b.m.data ? -1 : a.m.data > b.m.data ? 1 : a.i - b.i)
+    .map(({m}) => [dataIt(m.data), CAT[m.cat].t === 'e' ? 'Entrata' : 'Uscita', CAT[m.cat].n, num(valore(m)), nota(m.nota)].join(';'));
+  return '\ufeff' + [TESTATA, `${dataIt(d.inizio.data)};${SI};;${num(d.inizio.cent)};`, ...righe, `;${FINE};;${d.mov.length};`].join('\r\n') + '\r\n';
+}
+function righeCsv(t) {
+  const out = []; let r = [], c = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const k = t[i];
+    if (q) { if (k === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += k; }
+    else if (k === '"' && c === '') q = true;
+    else if (k === ';') { r.push(c); c = ''; }
+    else if (k === '\n') { r.push(c); out.push(r); r = []; c = ''; }
+    else if (k !== '\r') c += k;
+  }
+  if (c || r.length) { r.push(c); out.push(r); }
+  return out;
+}
+function leggiCsv(testo) {           // restituisce {inizio, mov}; lancia Error con un messaggio leggibile
+  const R = righeCsv(testo.replace(/^\ufeff/, ''));
+  if (!R.length || R[0].slice(0, 5).join(';').trim().toLowerCase() !== TESTATA.toLowerCase()) throw Error('Questo file non è una copia creata da questa app.');
+  const perNome = {}; Object.keys(CAT).forEach(k => perNome[CAT[k].n.toLowerCase()] = k);
+  let inizio = null, attesi = null; const mov = [];
+  const data = (s, riga) => {
+    s = s.trim(); const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+    const iso = m ? `${m[3]}-${p2(m[2])}-${p2(m[1])}` : s;
+    if (!isoValida(iso)) throw Error(`Riga ${riga}: data non valida (${s || 'vuota'}).`);
+    return iso;
+  };
+  R.slice(1).forEach((r, k) => {
+    const riga = k + 2;
+    if (r.every(x => !x.trim())) return;
+    if ((r[1] || '').trim().toLowerCase() === FINE.toLowerCase()) { attesi = parseInt(r[3], 10); return; }
+    const cent = leggiImporto(r[3] || '');
+    if (cent === null) throw Error(`Riga ${riga}: importo non valido (${r[3] || 'vuoto'}).`);
+    if (r[1].trim().toLowerCase() === SI.toLowerCase()) {
+      if (inizio) throw Error(`Riga ${riga}: il saldo iniziale compare due volte.`);
+      inizio = {cent, data: r[0].trim() ? data(r[0], riga) : ''}; return;
+    }
+    const cat = perNome[(r[2] || '').trim().toLowerCase()];
+    if (!cat) throw Error(`Riga ${riga}: categoria sconosciuta (${r[2] || 'vuota'}).`);
+    if (cent === 0 || (cent > 0) !== (CAT[cat].t === 'e')) throw Error(`Riga ${riga}: il segno dell'importo non va d'accordo con la categoria.`);
+    let nota = r[4] || ''; if (/^'[=+\-@']/.test(nota)) nota = nota.slice(1);
+    mov.push({id: nuovoId() + k, cat, cent: Math.abs(cent), data: data(r[0], riga), nota});
+  });
+  if (!inizio) throw Error('Nel file manca il saldo iniziale: la copia non è completa.');
+  return {inizio, mov, completo: attesi === mov.length};
+}
+function decodifica(buf) {           // Excel può risalvare il CSV in Windows-1252
+  try { return new TextDecoder('utf-8', {fatal: true}).decode(buf); }
+  catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+}
+async function inviaCopia() {
+  const nome = `copia-conto-${oggi()}.csv`, f = new File([creaCsv()], nome, {type: 'text/csv'});
+  let fatto = false;
+  if (navigator.canShare && navigator.canShare({files: [f]})) {
+    try { await navigator.share({files: [f], title: 'Copia del conto'}); fatto = true; }
+    catch (e) { if (e.name === 'AbortError') { snack('Copia non inviata.'); return; } }
+  }
+  if (!fatto) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nome;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  scrivi({...D, copia: Date.now()});
+  snack(fatto ? 'Copia creata.' : 'Copia salvata nei Download del telefono.');
+  if (cur.s === 'impostazioni') disegna();
+}
+const giorniCopia = () => Math.floor((Date.now() - (D.copia || D.creato)) / GIORNO_MS);
+
+/* ---------- Navigazione: ogni schermata è una voce della cronologia,
+   così il tasto indietro di Android funziona da solo ---------- */
+const sid = nuovoId();
+let cur = {sid, s: 'casa', d: 0, p: {}}, dopo = null, ultimoCambio = 0;
+let B = null;                        // movimento in corso di inserimento o modifica
+let meseReg = oggi().slice(0, 7), meseCal = meseReg, daRipristinare = null, occupato = false;
+const scorri = {};
+history.scrollRestoration = 'manual';
+history.replaceState(cur, '');
+function vai(s, p = {}) {
+  scorri[cur.d] = scrollY; if (!fnSnack) chiudiSnack();
+  cur = {sid, s, d: cur.d + 1, p}; history.pushState(cur, ''); disegna(); scrollTo(0, 0);
+}
+function sostituisci(s, p = {}) { cur = {sid, s, d: cur.d, p}; history.replaceState(cur, ''); disegna(); scrollTo(0, 0); }
+function tornaA(livello, poi) {
+  const n = cur.d - livello;
+  if (n <= 0) { poi(); return; }
+  dopo = poi; history.go(-n);
+}
+addEventListener('popstate', e => {
+  const st = e.state;
+  if (st && st.sid === sid) cur = st;
+  else { cur = {sid, s: 'casa', d: 0, p: {}}; history.replaceState(cur, ''); }
+  const f = dopo; dopo = null;
+  if (f) f(); else { disegna(); scrollTo(0, scorri[cur.d] || 0); }
+});
+
+/* ---------- Schermate ---------- */
+const testata = t => `<div class="testata"><button data-a="indietro">${I.sx}INDIETRO</button><h1 tabindex="-1">${t}</h1></div>`;
+const cls = c => c < 0 ? 'meno' : 'piu';
+const S = {
+  casa() {
+    const m = oggi().slice(0, 7), t = delMese(m), s = saldo();
+    let avv = '';
+    if (memoriaKo) avv = `<p class="avviso">Attenzione: il telefono non permette di salvare i dati.</p>`;
+    else if (!D.inizio.data) avv = `<button class="avviso" data-a="impostazioni">Prima di iniziare, imposta il saldo iniziale</button>`;
+    else if (D.mov.length && giorniCopia() > 30) avv = `<button class="avviso" data-a="impostazioni">È ora di fare una copia dei dati</button>`;
+    return `<section class="saldo"><h1 tabindex="-1" style="font-size:1.1rem;font-weight:600">Saldo attuale</h1>
+      <div class="cifra" data-fit>${euro(s)}</div>${s < 0 ? '<p>Il conto è sotto zero</p>' : ''}</section>
+    <section class="mese"><h2>${meseTesto(m).replace(/^./, c => c.toUpperCase())}</h2><div class="coppia">
+      <div>Entrate <span class="num piu">${euro(t.e, true)}</span></div>
+      <div>Uscite <span class="num meno">${euro(-t.u)}</span></div></div></section>
+    <div class="casa">${avv}
+      <button class="grande verde" data-a="nuovo" data-v="e"><b>+</b> ENTRATA</button>
+      <button class="grande rosso" data-a="nuovo" data-v="u"><b>−</b> USCITA</button>
+      <button class="registro" data-a="registro">REGISTRO</button>
+      <button class="ingr" data-a="impostazioni" aria-label="Impostazioni">${I.ingr}</button></div>`;
+  },
+  categoria() {
+    const g = t => `<div class="griglia ${t}">${Object.keys(CAT).filter(k => CAT[k].t === t)
+      .map(k => `<button data-a="cat" data-v="${k}">${icona(k)}<span>${CAT[k].n}</span></button>`).join('')}</div>`;
+    if (cur.p.cambia) return testata('Scegli la categoria') + `<div class="corpo"><h2>− Uscite</h2>${g('u')}<h2>+ Entrate</h2>${g('e')}</div>`;
+    return testata(B.tipo === 'e' ? 'Che entrata è?' : 'Che spesa è?') + `<div class="corpo">${g(B.tipo)}</div>`;
+  },
+  importo() {
+    return testata('Quanto?') + `<div class="corpo"><div class="cosa">${icona(B.cat)}<span>${CAT[B.cat].n}</span></div>
+      <div class="display ${CAT[B.cat].t === 'e' ? 'piu' : 'meno'}" id="display" aria-live="polite"></div>
+      <p class="errore" id="err" role="alert"></p>
+      <div class="tasti">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-a="tasto" data-v="${n}">${n}</button>`).join('')}
+        <button data-a="tasto" data-v="," aria-label="virgola">,</button><button data-a="tasto" data-v="0">0</button>
+        <button class="testo" data-a="tasto" data-v="x">Cancella</button></div></div>
+      <div class="sotto"><button class="pieno largo" data-a="importo-ok">AVANTI</button></div>`;
+  },
+  riepilogo() {
+    const o = oggi(), i = ieri(), v = valore(B), mod = !!B.id;
+    const g = (a, on, t) => `<button data-a="${a}" aria-pressed="${on}">${on ? I.ok : ''}${t}</button>`;
+    return testata(mod ? 'Modifica il movimento' : 'Controlla e salva') + `<div class="corpo">
+      <div class="scheda">
+        <span class="cosa">${icona(B.cat)}${CAT[B.cat].n}</span><span class="cifra ${cls(v)}">${euro(v, true)}</span>
+        <div class="giorni"><button data-a="cambia-cat">Cambia categoria</button><button data-a="cambia-importo">Cambia importo</button></div>
+      </div>
+      <div class="scheda"><p><b>Giorno:</b> ${dataTesto(B.data)}</p><div class="giorni">
+        ${g('oggi', B.data === o, 'Oggi')}${g('ieri', B.data === i, 'Ieri')}${g('altro', B.data !== o && B.data !== i, 'Altro giorno')}</div>
+        ${D.inizio.data && B.data < D.inizio.data ? `<p class="avviso">Questo giorno è prima del saldo iniziale: il saldo non cambierà.</p>` : ''}</div>
+      <label>Nota (solo se vuoi)<input type="text" id="nota" maxlength="80" autocomplete="off" enterkeyhint="done" value="${esc(B.nota)}"></label>
+      ${mod ? `<button class="bordo-rosso" data-a="elimina">ELIMINA QUESTO MOVIMENTO</button>` : ''}
+      <p class="errore" id="err" role="alert"></p></div>
+      <div class="sotto">${mod ? `<p id="dasalvare" style="margin-bottom:.4rem" ${cambiato() ? '' : 'hidden'}>Modifiche non ancora salvate</p>` : ''}<button class="pieno largo" data-a="salva">SALVA</button></div>`;
+  },
+  calendario() {
+    const o = oggi(), a = +meseCal.slice(0, 4), m = +meseCal.slice(5), vuoti = (new Date(a, m - 1, 1).getDay() + 6) % 7, n = new Date(a, m, 0).getDate();
+    let c = 'LMMGVSD'.split('').map(x => `<span aria-hidden="true">${x}</span>`).join('') + '<i></i>'.repeat(vuoti);
+    for (let g = 1; g <= n; g++) { const iso = `${meseCal}-${p2(g)}`; c += `<button data-a="giorno" data-v="${iso}" aria-label="${giornoTesto(iso)}" aria-pressed="${iso === B.data}" ${iso > o ? 'disabled' : ''}>${g}</button>`; }
+    return testata('Scegli il giorno') + `<div class="corpo"><p class="titolo-mese">${meseTesto(meseCal)}</p>${frecce(meseCal, 'mese-cal', '0000-00', o.slice(0, 7))}<div class="cal">${c}</div></div>`;
+  },
+  fatto() {
+    const m = cur.p.m, v = valore(m);
+    return testata('') + `<div class="corpo fatto">${I.ok}<h1 tabindex="-1">Salvato!</h1>
+      <div><p>${CAT[m.cat].n}, ${dataTesto(m.data)}</p><p class="cifra ${cls(v)}">${euro(v, true)}</p></div>
+      <div class="nuovo"><p>Nuovo saldo</p><p class="cifra">${euro(saldo())}</p></div></div>
+      <div class="sotto"><button class="pieno largo" data-a="indietro">TORNA ALL'INIZIO</button></div>`;
+  },
+  registro() {
+    const t = delMese(meseReg), date = D.mov.map(m => m.data.slice(0, 7)).concat(oggi().slice(0, 7)).sort();
+    let h = '', g = '';
+    t.mov.forEach(m => {
+      if (m.data !== g) { h += (g ? '</div></section>' : '') + `<section class="giorno"><h2>${giornoTesto(m.data)}</h2><div class="elenco">`; g = m.data; }
+      h += `<button class="mov" data-a="apri" data-v="${m.id}"><span class="${cls(valore(m))}" style="display:flex">${icona(m.cat)}</span><span class="t"><b>${CAT[m.cat].n}</b><span class="num ${cls(valore(m))}">${euro(valore(m), true)}</span>${m.nota ? `<span class="nota">${esc(m.nota)}</span>` : ''}</span></button>`;
+    });
+    h += g ? '</div></section>' : `<p style="text-align:center;padding:1rem 0">Nessun movimento in questo mese.</p>`;
+    return testata('Registro') + `<div class="corpo"><p class="titolo-mese" aria-live="polite">${meseTesto(meseReg)}</p>
+      ${frecce(meseReg, 'mese-reg', date[0], date[date.length - 1])}${conti(t)}
+      ${t.mov.length ? `<button data-a="totali">Totali per categoria</button><p>Tocca un movimento per correggerlo.</p>` : ''}<div>${h}</div></div>`;
+  },
+  totali() {
+    const t = delMese(meseReg), tot = {}; t.mov.forEach(m => tot[m.cat] = (tot[m.cat] || 0) + m.cent);
+    const el = tipo => { const k = Object.keys(tot).filter(c => CAT[c].t === tipo).sort((a, b) => tot[b] - tot[a]);
+      return k.length ? `<section class="giorno"><h2>${tipo === 'e' ? '+ Entrate' : '− Uscite'}</h2><div class="elenco">${k.map(c => { const v = tipo === 'e' ? tot[c] : -tot[c];
+        return `<div class="mov"><span class="${cls(v)}" style="display:flex">${icona(c)}</span><span class="t"><b>${CAT[c].n}</b><span class="num ${cls(v)}">${euro(v, true)}</span></span></div>`; }).join('')}</div></section>` : ''; };
+    return testata('Totali per categoria') + `<div class="corpo"><p class="titolo-mese">${meseTesto(meseReg)}</p>${el('u')}${el('e')}${conti(t)}</div>`;
+  },
+  elimina() {
+    const m = D.mov.find(x => x.id === B.id), v = valore(m);
+    return testata('Vuoi eliminare questo movimento?') + `<div class="corpo"><div class="scheda"><span class="cosa">${icona(m.cat)}${CAT[m.cat].n}</span>
+      <span class="cifra ${cls(v)}">${euro(v, true)}</span><p>${dataTesto(m.data)}</p>${m.nota ? `<p>${esc(m.nota)}</p>` : ''}</div>
+      <p class="errore" id="err" role="alert"></p>
+      <button data-a="indietro">NO, TIENILO</button><button class="rosso" style="margin-top:.8rem" data-a="elimina-si">SÌ, ELIMINA</button></div>`;
+  },
+  impostazioni() {
+    const c = D.inizio.cent;
+    return testata('Impostazioni') + `<div class="corpo">
+      <div class="scheda"><h2>Saldo iniziale</h2>
+        <label>Saldo in euro<input type="text" id="s-cent" inputmode="decimal" autocomplete="off" placeholder="1.234,56" value="${D.inizio.data ? euro(Math.abs(c)).replace(/\u00a0€/, '') : ''}"></label>
+        <label class="spunta"><input type="checkbox" id="s-neg" ${c < 0 ? 'checked' : ''}>Il conto era sotto zero</label>
+        <label>Giorno di partenza<input type="date" id="s-data" value="${D.inizio.data || oggi()}"></label>
+        <p>Scrivi il saldo a inizio giornata, prima dei movimenti di quel giorno. Nel saldo contano solo i movimenti da quel giorno in poi.</p>
+        <p class="errore" id="err" role="alert"></p>
+        <button class="pieno" data-a="salva-imp">SALVA SALDO INIZIALE</button></div>
+      <div class="scheda"><h2>Copia dei dati</h2>
+        <p>${D.copia ? `Ultima copia: ${dataTesto(isoDi(new Date(D.copia)))}` : 'Nessuna copia fatta finora'}. Movimenti: ${D.mov.length}.</p>
+        <button data-a="invia">Invia copia</button><button data-a="ripristina">Ripristina copia</button>
+        <p class="errore" id="err2" role="alert"></p></div>
+      <p>Versione ${VERSIONE}. ${protetta === null ? '' : protetta ? 'Memoria protetta: sì.' : 'Memoria protetta: no. Installa l\'app e fai copie regolari.'}</p></div>`;
+  },
+  ripristino() {
+    const r = daRipristinare, d = r.mov.map(m => m.data).sort();
+    return testata('Ripristinare questa copia?') + `<div class="corpo"><div class="scheda"><h2>Nel file</h2><p><b>${r.mov.length}</b> movimenti${d.length ? `, dal ${dataIt(d[0])} al ${dataIt(d[d.length - 1])}` : ''}</p>
+      <p>Saldo: <b>${euro(saldo(r))}</b></p>
+      ${r.completo ? '' : `<p class="errore">Attenzione: il numero di movimenti non torna. Il file potrebbe essere incompleto o modificato.</p>`}</div>
+      <div class="scheda"><h2>Adesso nell'app</h2><p><b>${D.mov.length}</b> movimenti</p><p>Saldo: <b>${euro(saldo())}</b></p></div>
+      <p class="avviso">I dati che ci sono adesso verranno sostituiti con quelli del file.</p><p class="errore" id="err" role="alert"></p>
+      <button data-a="indietro">NO, LASCIA TUTTO COM'È</button><button class="rosso" style="margin-top:.8rem" data-a="ripristina-si">SÌ, SOSTITUISCI</button></div>`;
+  }
+};
+function frecce(m, a, min, max) {
+  const p = spostaMese(m, -1), n = spostaMese(m, 1), nome = x => MESI[+x.slice(5) - 1];
+  return `<div class="frecce"><button data-a="${a}" data-v="${p}" aria-label="Mese prima: ${meseTesto(p)}" ${p < min ? 'disabled' : ''}>${I.sx}${nome(p)}</button>
+    <button data-a="${a}" data-v="${n}" aria-label="Mese dopo: ${meseTesto(n)}" ${n > max ? 'disabled' : ''}>${nome(n)}${I.dx}</button></div>`;
+}
+const conti = t => `<div class="conti"><div>Entrate <span class="num piu">${euro(t.e, true)}</span></div><div>Uscite <span class="num meno">${euro(-t.u)}</span></div>
+  <div><b>Differenza</b> <span class="num ${cls(t.e - t.u)}">${euro(t.e - t.u, true)}</span></div></div>`;
+const cambiato = () => { const m = D.mov.find(x => x.id === B.id); return !!m && ['cat', 'cent', 'data', 'nota'].some(k => m[k] !== B[k]); };
+
+const $ = s => document.querySelector(s);
+const SERVE_B = ['categoria', 'importo', 'riepilogo', 'calendario', 'elimina'];
+function disegna(fermo) {
+  if ((SERVE_B.includes(cur.s) && !B) || (cur.s === 'ripristino' && !daRipristinare)) { cur = {...cur, s: 'casa', p: {}}; history.replaceState(cur, ''); }
+  $('#app').innerHTML = S[cur.s]();
+  if (cur.s === 'importo') mostraImporto();
+  adatta();
+  if (!fermo) { ultimoCambio = Date.now(); const h = $('h1:not(:empty)'); if (h) h.focus({preventScroll: true}); }
+}
+function adatta() {                  // rimpicciolisce il saldo solo se non ci sta, mai sotto 40px
+  document.querySelectorAll('[data-fit],#display').forEach(e => {
+    e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize);
+    while (e.scrollWidth > e.clientWidth && f > 40) e.style.fontSize = (f = Math.max(40, f - 2)) + 'px';
+  });
+}
+addEventListener('resize', adatta);
+function mostraImporto() {
+  const [i, d] = B.txt.split(',');
+  $('#display').textContent = `${CAT[B.cat].t === 'e' ? '+' : '−'}${punti(i || '0')}${d === undefined ? '' : ',' + d}\u00a0€`;
+  adatta();
+}
+
+/* ---------- Messaggio in basso, con eventuale ANNULLA per 10 secondi ---------- */
+let tSnack = null, fnSnack = null;
+function snack(testo, annulla) {
+  clearInterval(tSnack); fnSnack = annulla || null;
+  let n = annulla ? 10 : 5; const e = $('#snack');
+  e.innerHTML = `<div><span>${esc(testo)}</span>${annulla ? `<button data-a="annulla"><span>ANNULLA (<i style="font-style:normal" aria-hidden="true">${n}</i>)</span></button>` : ''}</div>`;
+  e.hidden = false; document.documentElement.style.setProperty('--snack', e.offsetHeight + 'px');
+  tSnack = setInterval(() => { if (--n <= 0) chiudiSnack(); else if (annulla) e.querySelector('button i').textContent = n; }, 1000);
+}
+function chiudiSnack() { clearInterval(tSnack); fnSnack = null; $('#snack').hidden = true; document.documentElement.style.setProperty('--snack', '0px'); }
+
+/* ---------- Azioni ---------- */
+const NON_SALVATO = 'Non sono riuscito a salvare. Riprova.';
+const errore = (t, id = '#err') => { const e = $(id); if (e) { e.textContent = t; e.scrollIntoView({block: 'nearest'}); } };
+const A = {
+  indietro() { history.back(); },
+  impostazioni() { vai('impostazioni'); },
+  registro() { meseReg = oggi().slice(0, 7); vai('registro'); },
+  totali() { vai('totali'); },
+  nuovo(t) { occupato = false; B = {id: '', tipo: t, cat: '', cent: 0, txt: '', data: oggi(), nota: ''}; vai('categoria'); },
+  cat(k) { B.cat = k; if (cur.p.cambia) history.back(); else vai('importo'); },
+  tasto(k) {
+    let t = B.txt; errore('');
+    if (k === 'x') t = t.slice(0, -1);
+    else if (k === ',') { if (!t.includes(',')) t = (t || '0') + ','; }
+    else if (t.includes(',')) { if (t.split(',')[1].length < 2) t += k; }
+    else if (t === '0') t = k;
+    else if (t.length < 6) t += k;
+    B.txt = t; mostraImporto();
+  },
+  'importo-ok'() {
+    const c = leggiImporto(B.txt || '0');
+    if (!c) { errore('Scrivi prima l\'importo.'); return; }
+    B.cent = c; if (cur.p.cambia) history.back(); else vai('riepilogo');
+  },
+  'cambia-cat'() { vai('categoria', {cambia: 1}); },
+  'cambia-importo'() { B.txt = ''; vai('importo', {cambia: 1}); },
+  oggi() { B.data = oggi(); disegna(true); }, ieri() { B.data = ieri(); disegna(true); },
+  altro() { meseCal = B.data.slice(0, 7); vai('calendario'); },
+  'mese-cal'(m) { meseCal = m; disegna(true); },
+  giorno(g) { B.data = g; history.back(); },
+  salva() {
+    if (occupato) return; occupato = true;
+    const m = {id: B.id || nuovoId(), cat: B.cat, cent: B.cent, data: B.data, nota: B.nota.trim()}, mod = !!B.id;
+    const mov = mod ? D.mov.map(x => x.id === m.id ? m : x) : [...D.mov, m];
+    if (!scrivi({...D, mov})) { occupato = false; errore(NON_SALVATO); return; }
+    chiudiSnack(); B = null;
+    if (mod) tornaA(1, () => { meseReg = m.data.slice(0, 7); disegna(); scrollTo(0, scorri[1] || 0); snack(`Modifica salvata. Saldo: ${euro(saldo())}`); });
+    else tornaA(1, () => sostituisci('fatto', {m}));
+  },
+  'mese-reg'(m) { meseReg = m; disegna(true); },
+  apri(id) { const m = D.mov.find(x => x.id === id); if (!m) return; occupato = false; B = {...m, txt: ''}; vai('riepilogo'); },
+  elimina() { vai('elimina'); },
+  'elimina-si'() {
+    if (occupato) return; occupato = true;
+    const i = D.mov.findIndex(x => x.id === B.id), m = D.mov[i];
+    if (!scrivi({...D, mov: D.mov.filter(x => x.id !== m.id)})) { occupato = false; errore(NON_SALVATO); return; }
+    B = null;
+    tornaA(1, () => { disegna(); scrollTo(0, scorri[1] || 0); snack('Movimento eliminato.', () => {
+      const mov = D.mov.slice(); mov.splice(Math.min(i, mov.length), 0, m);
+      return scrivi({...D, mov}) && 'Movimento rimesso a posto.'; }); });
+  },
+  annulla() {
+    const f = fnSnack; chiudiSnack(); if (!f) return;
+    const ok = f(); if (!SERVE_B.includes(cur.s)) disegna(true); snack(ok || NON_SALVATO);
+  },
+  'salva-imp'() {
+    const c = leggiImporto($('#s-cent').value), d = $('#s-data').value;
+    if (c === null || c < 0) { errore('Scrivi il saldo così: 1.234,56'); return; }
+    if (!isoValida(d)) { errore('Scegli il giorno di partenza.'); return; }
+    if (!scrivi({...D, inizio: {cent: $('#s-neg').checked && c ? -c : c, data: d}})) { errore(NON_SALVATO); return; }
+    disegna(true); snack(`Salvato. Saldo attuale: ${euro(saldo())}`);
+  },
+  invia() { inviaCopia(); },
+  ripristina() { errore('', '#err2'); $('#file').value = ''; $('#file').click(); },
+  'ripristina-si'() {
+    if (!daRipristinare) return; const prima = D, r = daRipristinare;
+    if (!scrivi({v: 1, inizio: r.inizio, mov: r.mov, copia: Date.now(), creato: D.creato})) { errore(NON_SALVATO); return; }
+    daRipristinare = null;
+    tornaA(0, () => { disegna(); scrollTo(0, 0); snack(`Ripristinati ${r.mov.length} movimenti.`, () => scrivi(prima) && 'Rimessi i dati di prima.'); });
+  }
+};
+$('#file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { daRipristinare = leggiCsv(decodifica(await f.arrayBuffer())); vai('ripristino'); }
+  catch (x) { errore(x.message + ' I dati nell\'app non sono stati toccati.', '#err2'); }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled || dopo) return;
+  // Un doppio tocco non deve premere per sbaglio un tasto della schermata appena aperta
+  if (Date.now() - ultimoCambio < 350 && b.dataset.a !== 'annulla') return;
+  A[b.dataset.a](b.dataset.v);
+});
+document.addEventListener('input', e => { if (e.target.id === 'nota' && B) { B.nota = e.target.value; const x = $('#dasalvare'); if (x) x.hidden = !cambiato(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cur.s === 'casa') disegna(true); });  // cambio di giorno o mese
+addEventListener('storage', e => { if (e.key === CHIAVE) { D = carica(); if (cur.s === 'casa' || cur.s === 'registro') disegna(true); } });
+
+disegna();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(x => { protetta = x; }).catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('service-worker.js').catch(() => {});
+</script>
+</body>
+</html>
